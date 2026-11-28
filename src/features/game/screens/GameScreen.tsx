@@ -35,6 +35,7 @@ import {
   getHints,
   initialStats,
   isGameOver,
+  isPoolExhausted,
   pickCountry,
   scramble,
 } from '../logic/gameLogic';
@@ -50,8 +51,8 @@ export default function GameScreen({ navigation, route }: Props) {
   const soundEnabled = useSettingsStore((s) => s.soundEnabled);
   const toggleSound = useSettingsStore((s) => s.toggleSound);
 
-  // Random Global Mix sorteia primeiro o continente (chance igual para todos)
-  const balanced = difficulty === 'random';
+  // Com um só continente, a dica do continente não ajuda (ver getHints)
+  const singleContinent = !!continents && continents.length === 1;
 
   // Países disponíveis para a dificuldade escolhida e controle dos já usados
   const pool = useMemo(
@@ -61,7 +62,7 @@ export default function GameScreen({ navigation, route }: Props) {
   const usedRef = useRef<Set<string>>(new Set());
 
   const [country, setCountry] = useState<Country>(() =>
-    pickCountry(pool, usedRef.current, balanced)
+    pickCountry(pool, usedRef.current)
   );
   const [stats, setStats] = useState(() => initialStats(mode));
   const [hintsShown, setHintsShown] = useState(0);
@@ -72,7 +73,7 @@ export default function GameScreen({ navigation, route }: Props) {
   const shakeX = useRef(new Animated.Value(0)).current;
 
   const letters = useMemo(() => scramble(country.name), [country]);
-  const hints = useMemo(() => getHints(country), [country]);
+  const hints = useMemo(() => getHints(country, singleContinent), [country, singleContinent]);
   const flag = kind === 'flags' ? flagEmoji(country) : undefined;
 
   const answered = result !== null;
@@ -120,15 +121,33 @@ export default function GameScreen({ navigation, route }: Props) {
     navigation.replace('Result', { match });
   };
 
+  const showNext = (restart = false) => {
+    setCountry(pickCountry(pool, usedRef.current, restart ? country.name : undefined));
+    setHintsShown(0);
+    setInput('');
+    setResult(null);
+  };
+
   const handleNext = () => {
     if (gameOver) {
       finishGame();
       return;
     }
-    setCountry(pickCountry(pool, usedRef.current, balanced));
-    setHintsShown(0);
-    setInput('');
-    setResult(null);
+    // Conjunto pequeno (ex.: poucos países no filtro): avisa em vez de repetir em silêncio
+    if (isPoolExhausted(pool, usedRef.current)) {
+      const n = pool.length;
+      Alert.alert(
+        'Você passou por todos! 🎉',
+        `Foram ${n} ${n === 1 ? 'país' : 'países'} nesta seleção. Quer repetir a lista ou encerrar a partida?`,
+        [
+          { text: 'Encerrar', onPress: finishGame },
+          { text: 'Repetir', onPress: () => showNext(true) },
+        ],
+        { cancelable: false }
+      );
+      return;
+    }
+    showNext();
   };
 
   const handleExit = () => {

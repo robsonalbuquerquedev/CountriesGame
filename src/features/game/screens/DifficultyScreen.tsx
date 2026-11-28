@@ -17,8 +17,7 @@ const OPTIONS: { key: Difficulty; rule: string }[] = [
   { key: 'easy', rule: 'Até 6 letras (ex.: Japan, Brazil)' },
   { key: 'medium', rule: '7 a 10 letras (ex.: Germany, Portugal)' },
   { key: 'hard', rule: 'Mais de 10 letras (ex.: United States, South Korea)' },
-  { key: 'all', rule: 'Sem restrição de tamanho' },
-  { key: 'random', rule: 'Desafio surpresa: todos os continentes com a mesma chance' },
+  { key: 'all', rule: 'Todos os tamanhos de nome' },
 ];
 
 // Continentes e quantidade de países, lidos direto dos dados (não dependem de texto fixo)
@@ -107,10 +106,7 @@ export default function DifficultyScreen({ navigation, route }: Props) {
           {OPTIONS.map(({ key, rule }) => {
             const count = counts[key];
             const empty = count === 0;
-            const ruleText =
-              key === 'random' && !allSelected
-                ? 'Desafio surpresa: os continentes escolhidos com a mesma chance'
-                : rule;
+            const ruleText = rule;
 
             return (
               <View
@@ -119,7 +115,7 @@ export default function DifficultyScreen({ navigation, route }: Props) {
                 pointerEvents={empty ? 'none' : 'auto'}
               >
                 <MenuButton
-                  variant={key === 'random' ? 'primary' : 'secondary'}
+                  variant={key === 'all' ? 'primary' : 'secondary'}
                   title={DIFFICULTY_LABELS[key]}
                   subtitle={
                     empty

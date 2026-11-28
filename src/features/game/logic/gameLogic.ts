@@ -27,7 +27,7 @@ export function filterByDifficulty(
     case 'hard':
       return base.filter((c) => c.name.length > 10);
     case 'all':
-    case 'random': // Random Global Mix: qualquer tamanho, equilibrado entre os continentes escolhidos
+    case 'random': // 'random' não é mais oferecido; fica só para partidas antigas do histórico
     default:
       return base;
   }
@@ -45,13 +45,10 @@ export function buildPool(
 
 /**
  * Sorteia um país que ainda não saiu na partida e o marca como usado.
- * Quando todos já saíram, o controle é reiniciado (o Set recebido é limpo).
+ * Quando todos já saíram, o controle é reiniciado (o Set recebido é limpo) e
+ * `last` (o último país mostrado) é evitado para não repetir em seguida.
  */
-export function pickCountry(
-  pool: Country[],
-  used: Set<string>,
-  balanced = false // true = sorteia o continente primeiro (Random Global Mix)
-): Country {
+export function pickCountry(pool: Country[], used: Set<string>, last?: string): Country {
   let available = pool.filter((c) => !used.has(c.name));
   if (available.length === 0) {
     used.clear();
@@ -59,16 +56,18 @@ export function pickCountry(
   }
 
   let candidates = available;
-  if (balanced) {
-    const continents = Array.from(new Set(available.map((c) => c.continent)));
-    const chosen = continents[Math.floor(Math.random() * continents.length)];
-    candidates = available.filter((c) => c.continent === chosen);
+  if (last && available.length > 1) {
+    candidates = available.filter((c) => c.name !== last);
   }
 
   const country = candidates[Math.floor(Math.random() * candidates.length)];
   used.add(country.name);
   return country;
 }
+
+// Todos os países do conjunto já saíram nesta partida?
+export const isPoolExhausted = (pool: Country[], used: Set<string>) =>
+  pool.every((c) => used.has(c.name));
 
 /* ───────────────────────── Anagrama ───────────────────────── */
 
@@ -173,14 +172,24 @@ function firstAndLastOfEachWord(country: Country): string {
 
 /**
  * As dicas ficam mais econômicas conforme o nome é mais longo (mais difícil):
- *  - fácil:  continente, letra inicial, nome em português, metade das letras
- *  - médio:  continente, letra inicial, nome em português, uma letra a cada três
+ *  - fácil:   continente, letra inicial, nome em português, metade das letras
+ *  - médio:   continente, letra inicial, nome em português, uma letra a cada três
  *  - difícil: continente, letra inicial, capital, primeira e última letra de cada palavra
+ *
+ * Com um único continente escolhido, a dica do continente não ajuda, então a Dica 1 vira:
+ *  - fácil e médio: a capital
+ *  - difícil: o nome em português (a capital já é a Dica 3)
  */
-export function getHints(country: Country): Hint[] {
+export function getHints(country: Country, singleContinent = false): Hint[] {
   const level = hintLevel(country);
 
-  const hint1: Hint = { label: 'Dica 1 · Continente', value: country.continent };
+  let hint1: Hint = { label: 'Dica 1 · Continente', value: country.continent };
+  if (singleContinent) {
+    hint1 =
+      level === 'hard'
+        ? { label: 'Dica 1 · Em português', value: country.namePt }
+        : { label: 'Dica 1 · Capital', value: country.capital };
+  }
   const hint2: Hint = { label: 'Dica 2 · Letra inicial', value: startHint(country) };
 
   if (level === 'hard') {

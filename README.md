@@ -4,7 +4,7 @@ Jogo mobile para estudantes brasileiros de inglês que querem **aprender e fixar
 
 Desenvolvido com **React Native (Expo) + TypeScript** pelo [English Study Hub](https://englishstudyhub.com.br). É **gratuito, sem anúncios, sem cadastro** e funciona **sem internet**.
 
-> **Status:** versão **1.2.0** em **teste fechado** na Google Play (categoria Jogos → Educativo). A publicação para todos depende do fim do período de testes exigido pela Google.
+> **Status:** versão **1.4.0** em **teste fechado** na Google Play (categoria Jogos → Educativo). A publicação para todos depende do fim do período de testes exigido pela Google.
 
 ---
 
@@ -65,7 +65,6 @@ Na mesma tela, o jogador marca **um ou mais continentes** (sem marcar, jogam tod
 | **Medium** | Nomes de 7 a 10 caracteres | Germany, Portugal |
 | **Hard** | Nomes com mais de 10 caracteres | United States, South Korea |
 | **All** | Sem restrição de tamanho | qualquer país |
-| **Random Global Mix** | Sorteio surpresa com chance igual para cada continente escolhido | qualquer país |
 
 > O tamanho do nome considera **todos os caracteres, incluindo espaços**.
 
@@ -80,7 +79,11 @@ Em cada pergunta o jogador pode revelar **até 4 dicas**, uma de cada vez. **As 
 | **3** | Nome em português | Nome em português | **Capital** |
 | **4** | Metade das letras (`B _ a _ i _`) | Uma letra a cada três (`G _ _ m _ _ y`) | Início e fim de cada palavra (`U _ _ _ _ d   S _ _ _ _ s`) |
 
-No modo **All** e no **Random Global Mix**, cada país recebe as dicas do seu próprio nível.
+No modo **All**, cada país recebe as dicas do seu próprio nível.
+
+**Treinando um só continente:** como o continente deixa de ser pista, a **Dica 1** passa a mostrar a **capital** (nos níveis fácil e médio) ou o **nome em português** (no difícil, onde a capital já é a Dica 3).
+
+**Conjuntos pequenos:** quando todos os países da seleção já saíram (por exemplo, poucos países de um continente no nível fácil), o jogo avisa e deixa o jogador **repetir a lista** ou **encerrar** a partida, sem repetir países em silêncio.
 
 Depois de responder, o app mostra o país com a tradução, a capital e o continente, para reforçar o aprendizado.
 
@@ -104,7 +107,7 @@ O jogador escolhe entre três níveis. Cada nível traz países de uma só palav
 ## ✨ Funcionalidades
 
 - 🕹️ **Três jogos:** anagramas, bandeiras e criptograma
-- 🧭 Dois modos (Classic e Free Practice) e cinco níveis de dificuldade
+- 🧭 Dois modos (Classic e Free Practice) e quatro níveis de dificuldade (Easy, Medium, Hard e All)
 - 🗺️ **Treino por continente:** escolha um, vários ou todos
 - 💡 **Dicas por nível de dificuldade** (uso opcional, sem penalidade de pontos nos anagramas e bandeiras)
 - 🔤 Anagrama com letras embaralhadas, sempre diferentes do nome original
@@ -112,7 +115,7 @@ O jogador escolhe entre três níveis. Cada nível traz países de uma só palav
 - 🧩 **Criptograma** em três níveis, com símbolos coloridos
 - 📖 **Países:** tela de consulta por continente, com busca por país ou capital
 - ✅ Validação tolerante: ignora maiúsculas, acentos e hífens, e aceita grafias alternativas (ex.: `Czechia`, `Burma`, `Holland`)
-- 🔁 Sem repetição de países até que todos do nível tenham saído
+- 🔁 Sem repetição de países até que todos da seleção tenham saído, com aviso ao esgotar a lista
 - ⭐ Pontuação: **10 pontos** por resposta correta
 - 🏆 **Ranking** com as 50 melhores partidas (pontuação, % de acerto, tipo de jogo, modo, dificuldade e continentes)
 - 📜 **Histórico** completo de partidas, com opção de apagar os dados
@@ -124,8 +127,11 @@ O jogador escolhe entre três níveis. Cada nível traz países de uma só palav
 - 🔊 Efeitos sonoros com opção de **ligar e desligar**
 - ✨ Animações: tremida ao errar e letras que pulam ao acertar
 - 📳 Feedback tátil (vibração) ao acertar e ao errar
+- 🎨 **Visual renovado:** cartões arredondados, pílulas e etiquetas, nos temas claro e escuro
+- 🏳️ A tela **Países** mostra a bandeira de cada país
 - 📱 **Tela inicial minimalista**, que rola em celulares pequenos
-- ℹ️ Tela **Sobre**: site, compartilhar, avaliar na Play Store e política de privacidade
+- ℹ️ Tela **Sobre**: destaque para o **English Study Hub**, compartilhar, avaliar na Play Store e política de privacidade
+- 📚 Convite discreto ao site na tela de **Resultado**, só depois de uma boa partida (70% ou mais) ou de um criptograma completo
 - ⭐ Pedido de avaliação **uma única vez**, depois de 5 partidas e 70% de acertos
 - 💾 Dados salvos no aparelho, mantidos mesmo depois de fechar o app
 
@@ -279,6 +285,7 @@ O arquivo `src/data/flags.ts` liga o `name` de cada país ao código ISO usado p
 | Vidas no Classic Mode | 3 |
 | Vidas no Free Practice | infinitas |
 | Dicas por rodada | até 4 |
+| Fim da lista de países | aviso com opção de repetir ou encerrar |
 | Penalidade por usar dicas | nenhuma |
 | Criptograma: pontos | 10 por país, −2 por letra errada apontada em Verificar, −5 por letra revelada (mínimo 10) |
 
@@ -310,6 +317,7 @@ As partidas e as preferências são salvas **no próprio aparelho** com Zustand 
 | Onde | O que controla |
 |---|---|
 | `src/constants/links.ts` → `PARTNERS_PAGE_ENABLED` | Mostra ou esconde o botão de **professoras parceiras** (página no site). Começa em `false`. |
+| `src/constants/links.ts` → `LINKS` | URLs do site (com `utm_campaign` por tela: `about`, `result`, `partners`), da política de privacidade e da Play Store. |
 | `src/features/game/logic/cryptogramLogic.ts` → `SYMBOL_STYLE` | `'symbols'` usa figuras (★ ♠ ●) e `'numbers'` usa números de 1 a 26, caso algum símbolo não apareça no aparelho. |
 | `src/features/game/logic/cryptogramLogic.ts` → `LEVEL_CONFIG` | Quantidade de países, tamanho dos nomes e letras reveladas de cada nível do criptograma. |
 | `src/store/themeStore.ts` | Tema inicial (começa em escuro). |
@@ -359,6 +367,8 @@ O primeiro envio do `.aab` é feito manualmente na Play Console. O `eas.json` us
 
 | Versão | Novidades |
 |---|---|
+| **1.4.0** | **Visual renovado** em todas as telas, bandeiras na tela Países, barras por continente nas estatísticas e convites ao English Study Hub nas telas Sobre e Resultado. |
+| **1.3.0** | Dica 1 com a capital quando só um continente é escolhido, aviso ao esgotar os países da seleção e remoção do Random Global Mix. |
 | **1.2.0** | Jogos **Bandeiras** e **Criptograma**, tela inicial minimalista e interruptor de tema. |
 | **1.1.x** | Dicas melhoradas e por nível, treino por continente, tela **Países** e tema claro/escuro. |
 | **1.0.0** | Primeira versão: anagramas, Classic e Free Practice, cinco dificuldades, ranking, histórico, estatísticas, sons e animações. |
@@ -369,7 +379,7 @@ O primeiro envio do `.aab` é feito manualmente na Play Console. O `eas.json` us
 
 - [x] Banco de dados de países (194)
 - [x] Modos Classic e Free Practice
-- [x] Cinco níveis de dificuldade
+- [x] Níveis de dificuldade (Easy, Medium, Hard e All)
 - [x] Anagrama, dicas progressivas e pontuação
 - [x] Ranking, histórico e estatísticas com gráficos
 - [x] Persistência local
@@ -379,6 +389,7 @@ O primeiro envio do `.aab` é feito manualmente na Play Console. O `eas.json` us
 - [x] Dicas por nível de dificuldade
 - [x] Modos Bandeiras e Criptograma
 - [x] Tema claro e escuro
+- [x] Visual renovado em todas as telas (1.4.0)
 - [x] Tela Sobre, compartilhar e avaliação
 - [ ] Testes em aparelhos reais (teste fechado em andamento)
 - [ ] Testes automatizados da lógica do jogo

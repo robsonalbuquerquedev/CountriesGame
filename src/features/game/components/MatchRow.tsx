@@ -14,6 +14,7 @@ interface Props {
 }
 
 const MEDALS = ['🥇', '🥈', '🥉'];
+const KIND_ICONS = { anagram: '🔤', flags: '🏳️', cryptogram: '🧩' } as const;
 
 export default function MatchRow({ match, rank }: Props) {
   const { colors } = useTheme();
@@ -26,18 +27,27 @@ export default function MatchRow({ match, rank }: Props) {
   const continentsLabel =
     match.continents && match.continents.length > 0 ? match.continents.join(', ') : null;
 
+  const kind = match.kind ?? 'anagram';
+  const isFirst = rank === 1;
+
   return (
-    <View style={styles.row}>
-      {rank !== undefined && (
-        <Text style={styles.rank}>{rank <= 3 ? MEDALS[rank - 1] : `${rank}º`}</Text>
-      )}
+    <View style={[styles.row, isFirst && styles.rowFirst]}>
+      {/* Posição (ranking) ou tipo de jogo (histórico) */}
+      <View style={styles.badge}>
+        {rank !== undefined ? (
+          <Text style={rank <= 3 ? styles.medal : styles.rank}>
+            {rank <= 3 ? MEDALS[rank - 1] : `${rank}º`}
+          </Text>
+        ) : (
+          <Text style={styles.medal}>{KIND_ICONS[kind]}</Text>
+        )}
+      </View>
 
       <View style={styles.info}>
         <Text style={styles.score}>{match.score} pts</Text>
-        <Text style={styles.detail}>
-          {match.correct}/{match.total} acertos
+        <Text style={styles.detail} numberOfLines={1}>
+          {matchLabel(match)}
         </Text>
-        <Text style={styles.detail}>{matchLabel(match)}</Text>
         {continentsLabel && (
           <Text style={styles.continents} numberOfLines={2}>
             {continentsLabel}
@@ -46,7 +56,12 @@ export default function MatchRow({ match, rank }: Props) {
         <Text style={styles.date}>{formatDate(match.date)}</Text>
       </View>
 
-      <Text style={[styles.pct, { color: pctColor }]}>{pct}%</Text>
+      <View style={styles.result}>
+        <Text style={[styles.pct, { color: pctColor }]}>{pct}%</Text>
+        <Text style={styles.hits}>
+          {match.correct}/{match.total}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -57,21 +72,32 @@ const makeStyles = (colors: Palette) =>
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: colors.card,
-      borderRadius: radius.md,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
       padding: spacing.md,
       gap: spacing.md,
     },
-    rank: {
-      width: 36,
-      color: colors.text,
-      fontSize: fontSize.lg,
-      fontWeight: '800',
-      textAlign: 'center',
+    rowFirst: { borderColor: colors.warning, borderWidth: 1.5 },
+
+    badge: {
+      width: 44,
+      height: 44,
+      borderRadius: radius.md,
+      backgroundColor: colors.tile,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
-    info: { flex: 1, gap: 2 },
-    score: { color: colors.text, fontSize: fontSize.lg, fontWeight: '800' },
+    medal: { fontSize: 24 },
+    rank: { color: colors.text, fontSize: fontSize.md, fontWeight: '900' },
+
+    info: { flex: 1, gap: 1 },
+    score: { color: colors.text, fontSize: fontSize.lg, fontWeight: '900' },
     detail: { color: colors.muted, fontSize: fontSize.sm },
     continents: { color: colors.primary, fontSize: fontSize.sm, fontWeight: '600' },
     date: { color: colors.muted, fontSize: 12, opacity: 0.8 },
-    pct: { fontSize: fontSize.xl, fontWeight: '900' },
+
+    result: { alignItems: 'flex-end' },
+    pct: { fontSize: fontSize.lg, fontWeight: '900' },
+    hits: { color: colors.muted, fontSize: 12, fontWeight: '600' },
   });

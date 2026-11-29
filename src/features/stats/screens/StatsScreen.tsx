@@ -45,8 +45,8 @@ export default function StatsScreen() {
   const matches = useStatsStore((s) => s.matches); // mais recente primeiro
   const { width } = useWindowDimensions();
 
-  // Largura útil do gráfico: tela - padding externo - padding do card - eixo Y
-  const chartWidth = Math.max(width - spacing.lg * 2 - spacing.md * 2 - 40, 200);
+  // Largura útil do gráfico: tela - padding externo - padding do card - borda - eixo Y
+  const chartWidth = Math.max(width - spacing.lg * 2 - spacing.md * 2 - 2 - 40, 200);
 
   /* ───────────── Agregações ───────────── */
 
@@ -85,7 +85,10 @@ export default function StatsScreen() {
 
   // 1. Barras: acertos por continente
   const barWidth = 26;
-  const barSpacing = Math.max(Math.floor((chartWidth - CONTINENTS.length * barWidth - 10) / CONTINENTS.length), 8);
+  const barSpacing = Math.max(
+    Math.floor((chartWidth - CONTINENTS.length * barWidth - 10) / CONTINENTS.length),
+    8
+  );
   const barData = CONTINENTS.map((c) => {
     const value = byContinent[c]?.correct ?? 0;
     return {
@@ -126,12 +129,12 @@ export default function StatsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* Resumo */}
         <View style={styles.summary}>
-          <SummaryItem label="Partidas" value={String(totals.games)} />
-          <SummaryItem label="Melhor score" value={String(totals.best)} />
-          <SummaryItem label="Acertos" value={`${totals.pct}%`} />
+          <SummaryItem icon="🎮" label="Partidas" value={String(totals.games)} colors={colors} />
+          <SummaryItem icon="🏆" label="Melhor score" value={String(totals.best)} colors={colors} />
+          <SummaryItem icon="🎯" label="Acertos" value={`${totals.pct}%`} colors={colors} />
         </View>
 
         {/* 1. Barras */}
@@ -156,27 +159,50 @@ export default function StatsScreen() {
                 xAxisLabelTextStyle={styles.axisText}
                 isAnimated
               />
-              {CONTINENTS.map((c) => {
-                const s = byContinent[c];
-                if (!s || s.total === 0) return null;
-                return (
-                  <View key={c} style={styles.legendRow}>
-                    <View style={[styles.dot, { backgroundColor: CONTINENT_COLORS[c] }]} />
-                    <Text style={styles.legendName}>{c}</Text>
-                    <Text style={styles.legendValue}>
-                      {s.correct}/{s.total} · {Math.round((s.correct / s.total) * 100)}%
-                    </Text>
-                  </View>
-                );
-              })}
+
+              <View style={styles.bars}>
+                {CONTINENTS.map((c) => {
+                  const s = byContinent[c];
+                  if (!s || s.total === 0) return null;
+                  const pct = Math.round((s.correct / s.total) * 100);
+                  return (
+                    <View key={c} style={styles.barRow}>
+                      <View style={styles.legendRow}>
+                        <View style={[styles.dot, { backgroundColor: CONTINENT_COLORS[c] }]} />
+                        <Text style={styles.legendName}>{c}</Text>
+                        <Text style={styles.legendValue}>
+                          {s.correct}/{s.total} · {pct}%
+                        </Text>
+                      </View>
+                      <View style={styles.track}>
+                        <View
+                          style={[
+                            styles.fill,
+                            { width: `${pct}%`, backgroundColor: CONTINENT_COLORS[c] },
+                          ]}
+                        />
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+
               {weakest && (
-                <Text style={styles.tip}>
-                  💡 Vale revisar: {weakest} ({Math.round((byContinent[weakest].correct / byContinent[weakest].total) * 100)}% de acerto)
-                </Text>
+                <View style={styles.tipBox}>
+                  <Text style={styles.tip}>
+                    💡 Vale revisar: {weakest} (
+                    {Math.round((byContinent[weakest].correct / byContinent[weakest].total) * 100)}%
+                    de acerto)
+                  </Text>
+                </View>
               )}
             </>
           ) : (
-            <Text style={styles.empty}>Jogue uma partida para ver seu desempenho por continente.</Text>
+            <Empty
+              icon="📊"
+              text="Jogue uma partida para ver seu desempenho por continente."
+              colors={colors}
+            />
           )}
         </View>
 
@@ -238,11 +264,15 @@ export default function StatsScreen() {
               isAnimated
             />
           ) : (
-            <Text style={styles.empty}>
-              {lineData.length === 1
-                ? 'Jogue mais uma partida para ver a evolução.'
-                : 'Jogue algumas partidas para acompanhar sua evolução.'}
-            </Text>
+            <Empty
+              icon="📈"
+              text={
+                lineData.length === 1
+                  ? 'Jogue mais uma partida para ver a evolução.'
+                  : 'Jogue algumas partidas para acompanhar sua evolução.'
+              }
+              colors={colors}
+            />
           )}
         </View>
       </ScrollView>
@@ -250,54 +280,103 @@ export default function StatsScreen() {
   );
 }
 
-function SummaryItem({ label, value }: { label: string; value: string }) {
-  const { colors } = useTheme();
+function SummaryItem({
+  icon,
+  label,
+  value,
+  colors,
+}: {
+  icon: string;
+  label: string;
+  value: string;
+  colors: Palette;
+}) {
   const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
     <View style={styles.summaryItem}>
+      <Text style={styles.summaryIcon}>{icon}</Text>
       <Text style={styles.summaryValue}>{value}</Text>
       <Text style={styles.summaryLabel}>{label}</Text>
     </View>
   );
 }
 
+function Empty({ icon, text, colors }: { icon: string; text: string; colors: Palette }) {
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+  return (
+    <View style={styles.emptyBox}>
+      <Text style={styles.emptyIcon}>{icon}</Text>
+      <Text style={styles.empty}>{text}</Text>
+    </View>
+  );
+}
+
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, gap: spacing.md },
+    safe: { flex: 1, backgroundColor: colors.background },
+    content: { padding: spacing.lg, gap: spacing.md },
 
-  summary: { flexDirection: 'row', gap: spacing.sm },
-  summaryItem: {
-    flex: 1,
-    backgroundColor: colors.card,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-  },
-  summaryValue: { color: colors.warning, fontSize: fontSize.xl, fontWeight: '900' },
-  summaryLabel: { color: colors.muted, fontSize: fontSize.sm, marginTop: 2 },
+    // Resumo
+    summary: { flexDirection: 'row', gap: spacing.sm },
+    summaryItem: {
+      flex: 1,
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingVertical: spacing.md,
+      alignItems: 'center',
+      gap: 2,
+    },
+    summaryIcon: { fontSize: 20 },
+    summaryValue: { color: colors.text, fontSize: fontSize.xl, fontWeight: '900' },
+    summaryLabel: { color: colors.muted, fontSize: 12, fontWeight: '600' },
 
-  card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  cardTitle: { color: colors.text, fontSize: fontSize.lg, fontWeight: '800' },
-  cardSub: { color: colors.muted, fontSize: fontSize.sm, marginBottom: spacing.sm },
-  empty: { color: colors.muted, fontSize: fontSize.md, textAlign: 'center', paddingVertical: spacing.lg },
+    // Cartões
+    card: {
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: spacing.md,
+      gap: spacing.sm,
+    },
+    cardTitle: { color: colors.text, fontSize: fontSize.lg, fontWeight: '800' },
+    cardSub: { color: colors.muted, fontSize: fontSize.sm, marginBottom: spacing.sm },
 
-  axisText: { color: colors.muted, fontSize: 11 },
-  barTop: { color: colors.text, fontSize: 11, fontWeight: '700', marginBottom: 2 },
+    emptyBox: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
+    emptyIcon: { fontSize: 36 },
+    empty: { color: colors.muted, fontSize: fontSize.md, textAlign: 'center' },
 
-  donutWrap: { alignItems: 'center', paddingVertical: spacing.md },
-  center: { alignItems: 'center' },
-  centerValue: { color: colors.text, fontSize: fontSize.xl, fontWeight: '900' },
-  centerLabel: { color: colors.muted, fontSize: fontSize.sm },
+    axisText: { color: colors.muted, fontSize: 11 },
+    barTop: { color: colors.text, fontSize: 11, fontWeight: '700', marginBottom: 2 },
 
-  legendRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  dot: { width: 12, height: 12, borderRadius: 6 },
-  legendName: { flex: 1, color: colors.text, fontSize: fontSize.md },
-  legendValue: { color: colors.muted, fontSize: fontSize.md, fontWeight: '600' },
-  tip: { color: colors.warning, fontSize: fontSize.md, marginTop: spacing.sm },
-});
+    // Barras de aproveitamento por continente
+    bars: { gap: spacing.md, marginTop: spacing.sm },
+    barRow: { gap: 6 },
+    track: {
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: colors.tile,
+      overflow: 'hidden',
+    },
+    fill: { height: 8, borderRadius: 4 },
+
+    tipBox: {
+      backgroundColor: colors.tile,
+      borderRadius: radius.md,
+      padding: spacing.md,
+      marginTop: spacing.sm,
+    },
+    tip: { color: colors.warning, fontSize: fontSize.md, fontWeight: '700', lineHeight: 22 },
+
+    donutWrap: { alignItems: 'center', paddingVertical: spacing.md },
+    center: { alignItems: 'center' },
+    centerValue: { color: colors.text, fontSize: fontSize.xl, fontWeight: '900' },
+    centerLabel: { color: colors.muted, fontSize: fontSize.sm },
+
+    legendRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    dot: { width: 12, height: 12, borderRadius: 6 },
+    legendName: { flex: 1, color: colors.text, fontSize: fontSize.md },
+    legendValue: { color: colors.muted, fontSize: fontSize.md, fontWeight: '600' },
+  });

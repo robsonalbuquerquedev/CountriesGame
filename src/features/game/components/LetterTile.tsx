@@ -56,14 +56,18 @@ export default function LetterTile({ letter, index, celebrate }: Props) {
 
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
+    // Peça com a base mais grossa, parecida com uma tecla
     tile: {
-      minWidth: 38,
-      height: 46,
+      minWidth: 40,
+      height: 50,
       paddingHorizontal: spacing.sm,
-      borderRadius: radius.sm,
-      backgroundColor: colors.tile,
+      borderRadius: radius.md,
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderBottomWidth: 4,
+      borderColor: colors.border,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    text: { color: colors.text, fontSize: fontSize.lg, fontWeight: '800' },
+    text: { color: colors.primary, fontSize: fontSize.lg, fontWeight: '900' },
   });

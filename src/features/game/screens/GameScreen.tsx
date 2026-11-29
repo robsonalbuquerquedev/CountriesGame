@@ -67,6 +67,7 @@ export default function GameScreen({ navigation, route }: Props) {
   const [stats, setStats] = useState(() => initialStats(mode));
   const [hintsShown, setHintsShown] = useState(0);
   const [input, setInput] = useState('');
+  const [focused, setFocused] = useState(false);
   const [result, setResult] = useState<boolean | null>(null); // null = ainda não respondeu
   const [celebrate, setCelebrate] = useState(0); // aumenta a cada acerto (animação das letras)
 
@@ -164,6 +165,9 @@ export default function GameScreen({ navigation, route }: Props) {
       ? '♥'.repeat(Math.max(stats.lives, 0)) + '♡'.repeat(INITIAL_LIVES - Math.max(stats.lives, 0))
       : '∞ Treino livre';
 
+  const hintsDisabled = answered || hintsShown >= TOTAL_HINTS;
+  const accent = result ? colors.success : colors.danger;
+
   return (
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView
@@ -172,20 +176,30 @@ export default function GameScreen({ navigation, route }: Props) {
       >
         {/* Barra superior */}
         <View style={styles.topBar}>
-          <Text style={styles.lives}>{livesLabel}</Text>
-          <Text style={styles.score}>{stats.score} pts</Text>
+          <View style={styles.pill}>
+            <Text style={styles.lives}>{livesLabel}</Text>
+          </View>
+          <View style={styles.pill}>
+            <Text style={styles.score}>⭐ {stats.score} pts</Text>
+          </View>
           <View style={styles.topActions}>
             <Pressable
               onPress={toggleSound}
-              style={styles.soundButton}
+              style={styles.roundButton}
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel={soundEnabled ? 'Desligar som' : 'Ligar som'}
             >
               <Text style={styles.soundIcon}>{soundEnabled ? '🔊' : '🔇'}</Text>
             </Pressable>
-            <Pressable onPress={handleExit} style={styles.exitButton} hitSlop={8}>
-              <Text style={styles.exitText}>Sair</Text>
+            <Pressable
+              onPress={handleExit}
+              style={styles.roundButton}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Sair da partida"
+            >
+              <Text style={styles.exitText}>✕</Text>
             </Pressable>
           </View>
         </View>
@@ -193,10 +207,15 @@ export default function GameScreen({ navigation, route }: Props) {
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.title}>
-            {kind === 'flags' ? 'De que país é esta bandeira?' : 'Decifre o país'}
-          </Text>
+          {/* Pergunta */}
+          <View style={styles.header}>
+            <Text style={styles.kicker}>{kind === 'flags' ? 'BANDEIRA' : 'ANAGRAMA'}</Text>
+            <Text style={styles.title}>
+              {kind === 'flags' ? 'De que país é esta bandeira?' : 'Decifre o país'}
+            </Text>
+          </View>
 
           {/* Anagrama (a key inclui o país para as letras animarem a entrada a cada rodada) */}
           {kind === 'flags' ? (
@@ -218,6 +237,15 @@ export default function GameScreen({ navigation, route }: Props) {
 
           {/* Dicas reveladas uma a uma */}
           <View style={styles.hintsBox}>
+            <View style={styles.hintsHeader}>
+              <Text style={styles.hintsTitle}>Dicas</Text>
+              <View style={styles.dots} accessibilityLabel={`${hintsShown} de ${TOTAL_HINTS} dicas`}>
+                {Array.from({ length: TOTAL_HINTS }).map((_, i) => (
+                  <View key={i} style={[styles.dot, i < hintsShown && styles.dotOn]} />
+                ))}
+              </View>
+            </View>
+
             {hintsShown === 0 && (
               <Text style={styles.hintPlaceholder}>
                 Precisa de ajuda? Toque em "Mostrar dica".
@@ -233,14 +261,12 @@ export default function GameScreen({ navigation, route }: Props) {
 
           <Pressable
             onPress={() => setHintsShown((n) => Math.min(n + 1, TOTAL_HINTS))}
-            disabled={answered || hintsShown >= TOTAL_HINTS}
-            style={[
-              styles.secondaryButton,
-              (answered || hintsShown >= TOTAL_HINTS) && styles.disabled,
-            ]}
+            disabled={hintsDisabled}
+            style={[styles.secondaryButton, hintsDisabled && styles.disabled]}
+            accessibilityRole="button"
           >
             <Text style={styles.secondaryText}>
-              Mostrar dica ({hintsShown}/{TOTAL_HINTS})
+              💡 Mostrar dica ({hintsShown}/{TOTAL_HINTS})
             </Text>
           </Pressable>
 
@@ -250,6 +276,8 @@ export default function GameScreen({ navigation, route }: Props) {
               value={input}
               onChangeText={setInput}
               onSubmitEditing={handleSubmit}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
               editable={!answered}
               placeholder="Digite o nome em inglês"
               placeholderTextColor={colors.muted}
@@ -260,6 +288,7 @@ export default function GameScreen({ navigation, route }: Props) {
               returnKeyType="done"
               style={[
                 styles.input,
+                focused && styles.inputFocused,
                 answered && styles.disabled,
                 result === false && styles.inputWrong,
               ]}
@@ -271,36 +300,43 @@ export default function GameScreen({ navigation, route }: Props) {
               onPress={handleSubmit}
               disabled={input.trim() === ''}
               style={[styles.primaryButton, input.trim() === '' && styles.disabled]}
+              accessibilityRole="button"
             >
               <Text style={styles.primaryText}>Responder</Text>
             </Pressable>
           ) : (
-            <View
-              style={[
-                styles.feedback,
-                { borderColor: result ? colors.success : colors.danger },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.feedbackTitle,
-                  { color: result ? colors.success : colors.danger },
-                ]}
-              >
+            <View style={[styles.feedback, { borderColor: accent }]}>
+              <View style={[styles.feedbackBadge, { backgroundColor: accent }]}>
+                <Text style={styles.feedbackBadgeText}>{result ? '✓' : '✕'}</Text>
+              </View>
+
+              <Text style={[styles.feedbackTitle, { color: accent }]}>
                 {result ? `Correto! +${POINTS_PER_CORRECT} pontos` : 'Não foi dessa vez'}
               </Text>
-              <Text style={styles.feedbackAnswer}>
-                {country.name} = {country.namePt}
-              </Text>
-              <Text style={styles.feedbackSub}>
-                Capital: {country.capital} · {country.continent}
-              </Text>
+
+              <View style={styles.answerBox}>
+                <Text style={styles.feedbackAnswer}>{country.name}</Text>
+                <Text style={styles.feedbackPt}>{country.namePt}</Text>
+              </View>
+
+              <View style={styles.infoRow}>
+                <View style={styles.infoChip}>
+                  <Text style={styles.infoText}>🏛️ {country.capital}</Text>
+                </View>
+                <View style={styles.infoChip}>
+                  <Text style={styles.infoText}>🌍 {country.continent}</Text>
+                </View>
+              </View>
 
               {gameOver && (
                 <Text style={styles.gameOver}>Fim de jogo: suas vidas acabaram.</Text>
               )}
 
-              <Pressable onPress={handleNext} style={styles.primaryButton}>
+              <Pressable
+                onPress={handleNext}
+                style={styles.primaryButton}
+                accessibilityRole="button"
+              >
                 <Text style={styles.primaryText}>
                   {gameOver ? 'Ver resultado' : 'Próximo país'}
                 </Text>
@@ -315,130 +351,183 @@ export default function GameScreen({ navigation, route }: Props) {
 
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
-  flex: { flex: 1 },
-  safe: { flex: 1, backgroundColor: colors.background },
+    flex: { flex: 1 },
+    safe: { flex: 1, backgroundColor: colors.background },
 
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  lives: { color: colors.danger, fontSize: fontSize.lg, fontWeight: '700' },
-  score: { color: colors.warning, fontSize: fontSize.lg, fontWeight: '700' },
-  exitButton: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  exitText: { color: colors.muted, fontSize: fontSize.md, fontWeight: '600' },
-  topActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  soundButton: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  soundIcon: { fontSize: 18 },
+    // Barra superior
+    topBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      gap: spacing.sm,
+    },
+    pill: {
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.lg,
+      paddingHorizontal: spacing.md,
+      height: 36,
+      justifyContent: 'center',
+    },
+    lives: { color: colors.danger, fontSize: fontSize.md, fontWeight: '800' },
+    score: { color: colors.warning, fontSize: fontSize.md, fontWeight: '800' },
+    topActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    roundButton: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    soundIcon: { fontSize: 16 },
+    exitText: { color: colors.muted, fontSize: fontSize.md, fontWeight: '800' },
 
-  content: { padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.md },
-  title: {
-    color: colors.text,
-    fontSize: fontSize.xl,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
+    content: { padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.md },
 
-  flagBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.card,
-    borderRadius: radius.md,
-    paddingVertical: spacing.lg,
-  },
-  flag: { fontSize: 110 },
+    // Pergunta
+    header: { alignItems: 'center', gap: 2 },
+    kicker: {
+      color: colors.primary,
+      fontSize: 12,
+      fontWeight: '800',
+      letterSpacing: 1.4,
+    },
+    title: {
+      color: colors.text,
+      fontSize: fontSize.xl,
+      fontWeight: '900',
+      textAlign: 'center',
+    },
 
-  tiles: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: spacing.sm,
-  },
+    flagBox: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingVertical: spacing.lg,
+    },
+    flag: { fontSize: 110 },
 
-  hintsBox: {
-    backgroundColor: colors.card,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    gap: spacing.sm,
-    minHeight: 64,
-    justifyContent: 'center',
-  },
-  hintPlaceholder: { color: colors.muted, textAlign: 'center', fontSize: fontSize.md },
-  hintRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
-  hintLabel: { color: colors.muted, fontSize: fontSize.md, flexShrink: 1 },
-  hintValue: {
-    color: colors.text,
-    fontSize: fontSize.md,
-    fontWeight: '700',
-    flexShrink: 1,
-    textAlign: 'right',
-  },
+    tiles: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      gap: spacing.sm,
+    },
 
-  input: {
-    backgroundColor: colors.card,
-    color: colors.text,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 14,
-    fontSize: fontSize.lg,
-    textAlign: 'center',
-  },
-  inputWrong: { borderColor: colors.danger, borderWidth: 2 },
+    // Dicas
+    hintsBox: {
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: spacing.md,
+      gap: spacing.sm,
+      minHeight: 88,
+    },
+    hintsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    hintsTitle: { color: colors.text, fontSize: fontSize.md, fontWeight: '800' },
+    dots: { flexDirection: 'row', gap: 6 },
+    dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.tile },
+    dotOn: { backgroundColor: colors.primary },
+    hintPlaceholder: { color: colors.muted, fontSize: fontSize.sm, lineHeight: 19 },
+    hintRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      gap: spacing.md,
+      paddingTop: spacing.sm,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+    },
+    hintLabel: { color: colors.muted, fontSize: fontSize.sm, flexShrink: 1 },
+    hintValue: {
+      color: colors.text,
+      fontSize: fontSize.md,
+      fontWeight: '800',
+      flexShrink: 1,
+      textAlign: 'right',
+    },
 
-  primaryButton: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  primaryText: { color: colors.primaryText, fontSize: fontSize.lg, fontWeight: '800' },
-  secondaryButton: {
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  secondaryText: { color: colors.primary, fontSize: fontSize.md, fontWeight: '700' },
-  disabled: { opacity: 0.4 },
+    // Resposta
+    input: {
+      backgroundColor: colors.card,
+      color: colors.text,
+      borderRadius: radius.lg,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 14,
+      fontSize: fontSize.lg,
+      fontWeight: '700',
+      textAlign: 'center',
+    },
+    inputFocused: { borderColor: colors.primary },
+    inputWrong: { borderColor: colors.danger, borderWidth: 2 },
 
-  feedback: {
-    backgroundColor: colors.card,
-    borderRadius: radius.md,
-    borderWidth: 2,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  feedbackTitle: { fontSize: fontSize.lg, fontWeight: '800', textAlign: 'center' },
-  feedbackAnswer: {
-    color: colors.text,
-    fontSize: fontSize.lg,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  feedbackSub: { color: colors.muted, fontSize: fontSize.md, textAlign: 'center' },
-  gameOver: {
-    color: colors.danger,
-    fontSize: fontSize.md,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-});
+    primaryButton: {
+      backgroundColor: colors.primary,
+      borderRadius: radius.lg,
+      paddingVertical: 15,
+      alignItems: 'center',
+    },
+    primaryText: { color: colors.primaryText, fontSize: fontSize.lg, fontWeight: '900' },
+    secondaryButton: {
+      borderRadius: radius.lg,
+      borderWidth: 1.5,
+      borderColor: colors.primary,
+      paddingVertical: 12,
+      alignItems: 'center',
+    },
+    secondaryText: { color: colors.primary, fontSize: fontSize.md, fontWeight: '800' },
+    disabled: { opacity: 0.4 },
+
+    // Resultado da rodada
+    feedback: {
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      borderWidth: 2,
+      padding: spacing.md,
+      gap: spacing.md,
+      alignItems: 'stretch',
+    },
+    feedbackBadge: {
+      alignSelf: 'center',
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    feedbackBadgeText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
+    feedbackTitle: { fontSize: fontSize.lg, fontWeight: '900', textAlign: 'center' },
+    answerBox: { alignItems: 'center', gap: 2 },
+    feedbackAnswer: {
+      color: colors.text,
+      fontSize: fontSize.xl,
+      fontWeight: '900',
+      textAlign: 'center',
+    },
+    feedbackPt: { color: colors.muted, fontSize: fontSize.md, textAlign: 'center' },
+    infoRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
+    infoChip: {
+      backgroundColor: colors.tile,
+      borderRadius: radius.lg,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 6,
+    },
+    infoText: { color: colors.text, fontSize: fontSize.sm, fontWeight: '700' },
+    gameOver: {
+      color: colors.danger,
+      fontSize: fontSize.md,
+      fontWeight: '800',
+      textAlign: 'center',
+    },
+  });

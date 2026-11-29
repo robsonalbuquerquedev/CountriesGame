@@ -9,15 +9,14 @@ import { Palette, fontSize, radius, spacing } from '../../../theme';
 import { useTheme } from '../../../utils/useTheme';
 import { buildPool } from '../logic/gameLogic';
 import { DIFFICULTY_LABELS, KIND_LABELS, MODE_LABELS } from '../../../utils/labels';
-import MenuButton from '../components/MenuButton';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Difficulty'>;
 
-const OPTIONS: { key: Difficulty; rule: string }[] = [
-  { key: 'easy', rule: 'Até 6 letras (ex.: Japan, Brazil)' },
-  { key: 'medium', rule: '7 a 10 letras (ex.: Germany, Portugal)' },
-  { key: 'hard', rule: 'Mais de 10 letras (ex.: United States, South Korea)' },
-  { key: 'all', rule: 'Todos os tamanhos de nome' },
+const OPTIONS: { key: Difficulty; icon: string; rule: string; example: string }[] = [
+  { key: 'easy', icon: '🌱', rule: 'Até 6 letras', example: 'Japan, Brazil' },
+  { key: 'medium', icon: '🌿', rule: '7 a 10 letras', example: 'Germany, Portugal' },
+  { key: 'hard', icon: '🌳', rule: 'Mais de 10 letras', example: 'United States' },
+  { key: 'all', icon: '🌍', rule: 'Todos os tamanhos', example: 'Qualquer país' },
 ];
 
 // Continentes e quantidade de países, lidos direto dos dados (não dependem de texto fixo)
@@ -59,69 +58,76 @@ export default function DifficultyScreen({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.heading}>Escolha o que treinar</Text>
-        <Text style={styles.mode}>
-          {KIND_LABELS[kind]} · {MODE_LABELS[mode]}
-        </Text>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {/* Cabeçalho */}
+        <View style={styles.header}>
+          <Text style={styles.heading}>Escolha o que treinar</Text>
+          <View style={styles.modePill}>
+            <Text style={styles.modeText}>
+              {KIND_LABELS[kind]} · {MODE_LABELS[mode]}
+            </Text>
+          </View>
+        </View>
 
         {/* Continentes (seleção múltipla) */}
-        <Text style={styles.section}>Continentes</Text>
-        <Text style={styles.sectionHint}>
-          Toque para escolher um ou mais. Sem escolha, jogam todos.
-        </Text>
-        <View style={styles.chips}>
-          <Pressable
-            onPress={() => setSelected([])}
-            style={[styles.chip, allSelected && styles.chipOn]}
-            accessibilityRole="button"
-            accessibilityState={{ selected: allSelected }}
-          >
-            <Text style={[styles.chipText, allSelected && styles.chipTextOn]}>
-              Todos ({COUNTRIES.length})
+        <View style={styles.block}>
+          <View>
+            <Text style={styles.section}>Continentes</Text>
+            <Text style={styles.sectionHint}>
+              Toque para escolher um ou mais. Sem escolha, jogam todos.
             </Text>
-          </Pressable>
+          </View>
 
-          {CONTINENTS.map((continent) => {
-            const on = selected.includes(continent);
-            return (
-              <Pressable
-                key={continent}
-                onPress={() => toggleContinent(continent)}
-                style={[styles.chip, on && styles.chipOn]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-              >
-                <Text style={[styles.chipText, on && styles.chipTextOn]}>
-                  {continent} ({CONTINENT_COUNT[continent]})
-                </Text>
-              </Pressable>
-            );
-          })}
+          <View style={styles.chips}>
+            <Pressable
+              onPress={() => setSelected([])}
+              style={[styles.chip, allSelected && styles.chipOn]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: allSelected }}
+            >
+              <Text style={[styles.chipText, allSelected && styles.chipTextOn]}>
+                Todos · {COUNTRIES.length}
+              </Text>
+            </Pressable>
+
+            {CONTINENTS.map((continent) => {
+              const on = selected.includes(continent);
+              return (
+                <Pressable
+                  key={continent}
+                  onPress={() => toggleContinent(continent)}
+                  style={[styles.chip, on && styles.chipOn]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                >
+                  <Text style={[styles.chipText, on && styles.chipTextOn]}>
+                    {continent} · {CONTINENT_COUNT[continent]}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {selected.length === 1 && (
+            <Text style={styles.tip}>
+              💡 Com um só continente, a Dica 1 mostra a capital em vez do continente.
+            </Text>
+          )}
         </View>
 
         {/* Dificuldade */}
-        <Text style={styles.section}>Dificuldade</Text>
-        <View style={styles.list}>
-          {OPTIONS.map(({ key, rule }) => {
-            const count = counts[key];
-            const empty = count === 0;
-            const ruleText = rule;
+        <View style={styles.block}>
+          <Text style={styles.section}>Dificuldade</Text>
 
-            return (
-              <View
-                key={key}
-                style={empty && styles.disabled}
-                pointerEvents={empty ? 'none' : 'auto'}
-              >
-                <MenuButton
-                  variant={key === 'all' ? 'primary' : 'secondary'}
-                  title={DIFFICULTY_LABELS[key]}
-                  subtitle={
-                    empty
-                      ? 'Nenhum país com essa combinação'
-                      : `${ruleText} · ${count} ${count === 1 ? 'país' : 'países'}`
-                  }
+          <View style={styles.grid}>
+            {OPTIONS.map(({ key, icon, rule, example }) => {
+              const count = counts[key];
+              const empty = count === 0;
+
+              return (
+                <Pressable
+                  key={key}
+                  disabled={empty}
                   onPress={() =>
                     navigation.navigate('Game', {
                       mode,
@@ -130,10 +136,35 @@ export default function DifficultyScreen({ navigation, route }: Props) {
                       kind,
                     })
                   }
-                />
-              </View>
-            );
-          })}
+                  style={({ pressed }) => [
+                    styles.card,
+                    empty && styles.cardDisabled,
+                    pressed && styles.pressed,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: empty }}
+                  accessibilityLabel={`${DIFFICULTY_LABELS[key]}. ${rule}. ${
+                    empty ? 'Nenhum país com essa combinação' : `${count} países`
+                  }`}
+                >
+                  <Text style={styles.cardIcon}>{icon}</Text>
+                  <Text style={styles.cardTitle}>{DIFFICULTY_LABELS[key]}</Text>
+                  <Text style={styles.cardRule}>{rule}</Text>
+                  <Text style={styles.cardExample} numberOfLines={1}>
+                    {empty ? 'Sem países nesta combinação' : example}
+                  </Text>
+
+                  {!empty && (
+                    <View style={styles.count}>
+                      <Text style={styles.countText}>
+                        {count} {count === 1 ? 'país' : 'países'}
+                      </Text>
+                    </View>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -142,48 +173,65 @@ export default function DifficultyScreen({ navigation, route }: Props) {
 
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg },
-  heading: { color: colors.text, fontSize: fontSize.xl, fontWeight: '800' },
-  mode: {
-    color: colors.primary,
-    fontSize: fontSize.md,
-    fontWeight: '700',
-    marginTop: spacing.xs,
-    marginBottom: spacing.lg,
-  },
+    safe: { flex: 1, backgroundColor: colors.background },
+    content: { padding: spacing.lg, gap: spacing.lg },
+    pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
 
-  section: {
-    color: colors.text,
-    fontSize: fontSize.lg,
-    fontWeight: '800',
-    marginTop: spacing.md,
-  },
-  sectionHint: {
-    color: colors.muted,
-    fontSize: fontSize.sm,
-    marginTop: spacing.xs,
-    marginBottom: spacing.sm,
-  },
+    header: { gap: spacing.sm, alignItems: 'flex-start' },
+    heading: { color: colors.text, fontSize: fontSize.xl, fontWeight: '900' },
+    modePill: {
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.lg,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 5,
+    },
+    modeText: { color: colors.primary, fontSize: fontSize.sm, fontWeight: '800' },
 
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginBottom: spacing.lg,
-  },
-  chip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-  },
-  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { color: colors.text, fontSize: fontSize.md, fontWeight: '600' },
-  chipTextOn: { color: colors.primaryText, fontWeight: '800' },
+    block: { gap: spacing.md },
+    section: { color: colors.text, fontSize: fontSize.lg, fontWeight: '800' },
+    sectionHint: { color: colors.muted, fontSize: fontSize.sm, marginTop: 2 },
 
-  list: { gap: spacing.md, marginTop: spacing.sm },
-  disabled: { opacity: 0.4 },
-});
+    // Continentes
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    chip: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: 8,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+    },
+    chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipText: { color: colors.text, fontSize: fontSize.sm, fontWeight: '700' },
+    chipTextOn: { color: colors.primaryText, fontWeight: '900' },
+    tip: { color: colors.muted, fontSize: fontSize.sm, lineHeight: 19 },
+
+    // Dificuldade (grade 2×2)
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+    card: {
+      flexGrow: 1,
+      flexBasis: '45%',
+      gap: 2,
+      padding: spacing.md,
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    cardDisabled: { opacity: 0.4 },
+    cardIcon: { fontSize: 28, marginBottom: spacing.xs },
+    cardTitle: { color: colors.text, fontSize: fontSize.lg, fontWeight: '900' },
+    cardRule: { color: colors.text, fontSize: fontSize.sm, fontWeight: '600' },
+    cardExample: { color: colors.muted, fontSize: 12 },
+    count: {
+      alignSelf: 'flex-start',
+      backgroundColor: colors.tile,
+      borderRadius: radius.lg,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 2,
+      marginTop: spacing.sm,
+    },
+    countText: { color: colors.primary, fontSize: 12, fontWeight: '800' },
+  });

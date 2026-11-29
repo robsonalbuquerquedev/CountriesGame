@@ -151,7 +151,8 @@ export default function CryptogramScreen({ navigation, route }: Props) {
   /* ───────────── Medidas ───────────── */
 
   const maxLen = Math.max(...puzzle.words.map((w) => w.letters.length));
-  const available = width - spacing.md * 2 - spacing.sm * 2;
+  // tela - padding do conteúdo - padding do cartão - borda do cartão
+  const available = width - spacing.md * 2 - spacing.sm * 2 - 2;
   const boxSize = Math.max(
     Math.min(Math.floor((available - BOX_GAP * (maxLen - 1)) / maxLen), 42),
     22
@@ -159,6 +160,7 @@ export default function CryptogramScreen({ navigation, route }: Props) {
   const keySize = Math.floor((width - spacing.md * 2 - KEY_GAP * (KEYS_PER_ROW - 1)) / KEYS_PER_ROW);
 
   const filled = puzzle.letters.filter((l) => assign[l] !== undefined).length;
+  const progressPct = puzzle.letters.length === 0 ? 0 : (filled / puzzle.letters.length) * 100;
   const usedGuesses = new Set(Object.values(assign));
   const lockedGuesses = new Set(locked);
 
@@ -204,20 +206,38 @@ export default function CryptogramScreen({ navigation, route }: Props) {
     <SafeAreaView style={styles.safe}>
       {/* Barra superior */}
       <View style={styles.topBar}>
-        <Pressable onPress={handleExit} style={styles.exitButton} hitSlop={8}>
-          <Text style={styles.exitText}>Sair</Text>
+        <Pressable
+          onPress={handleExit}
+          style={styles.roundButton}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Sair do criptograma"
+        >
+          <Text style={styles.exitText}>✕</Text>
         </Pressable>
-        <Text style={styles.title}>Criptograma · {DIFFICULTY_LABELS[puzzle.level]}</Text>
-        <Text style={styles.progress}>
-          {filled}/{puzzle.letters.length}
-        </Text>
+
+        <View style={styles.titleBox}>
+          <Text style={styles.kicker}>CRIPTOGRAMA</Text>
+          <Text style={styles.title}>{DIFFICULTY_LABELS[puzzle.level]}</Text>
+        </View>
+
+        <View style={styles.progressPill}>
+          <Text style={styles.progress}>
+            {filled}/{puzzle.letters.length}
+          </Text>
+        </View>
+      </View>
+
+      {/* Barra de progresso */}
+      <View style={styles.progressTrack}>
+        <View style={[styles.progressFill, { width: `${progressPct}%` }]} />
       </View>
 
       {/* Palavras */}
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {puzzle.words.map((word) => (
           <View key={word.country.name} style={styles.wordCard}>
-            <Text style={styles.clue}>{word.clue}</Text>
+            <Text style={styles.clue}>💡 {word.clue}</Text>
             <View style={styles.boxes}>{word.letters.map(renderBox)}</View>
           </View>
         ))}
@@ -243,18 +263,24 @@ export default function CryptogramScreen({ navigation, route }: Props) {
             onPress={handleErase}
             disabled={!selectedIsEditable}
             style={[styles.actionButton, !selectedIsEditable && styles.disabled]}
+            accessibilityRole="button"
           >
-            <Text style={styles.actionText}>Apagar</Text>
+            <Text style={styles.actionText}>⌫ Apagar</Text>
           </Pressable>
           <Pressable
             onPress={handleReveal}
             disabled={!selectedIsEditable}
             style={[styles.actionButton, !selectedIsEditable && styles.disabled]}
+            accessibilityRole="button"
           >
             <Text style={styles.actionText}>Revelar (-5)</Text>
           </Pressable>
-          <Pressable onPress={handleCheck} style={[styles.actionButton, styles.actionPrimary]}>
-            <Text style={[styles.actionText, styles.actionPrimaryText]}>Verificar</Text>
+          <Pressable
+            onPress={handleCheck}
+            style={[styles.actionButton, styles.actionPrimary]}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.actionText, styles.actionPrimaryText]}>✓ Verificar</Text>
           </Pressable>
         </View>
 
@@ -288,6 +314,7 @@ const makeStyles = (colors: Palette) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.background },
 
+    // Barra superior
     topBar: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -295,25 +322,53 @@ const makeStyles = (colors: Palette) =>
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm,
     },
-    exitButton: {
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      borderRadius: radius.sm,
+    roundButton: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: colors.card,
       borderWidth: 1,
       borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
-    exitText: { color: colors.muted, fontSize: fontSize.md, fontWeight: '600' },
-    title: { color: colors.text, fontSize: fontSize.md, fontWeight: '800' },
-    progress: { color: colors.warning, fontSize: fontSize.md, fontWeight: '700', minWidth: 48, textAlign: 'right' },
+    exitText: { color: colors.muted, fontSize: fontSize.md, fontWeight: '800' },
+    titleBox: { alignItems: 'center' },
+    kicker: { color: colors.primary, fontSize: 11, fontWeight: '800', letterSpacing: 1.4 },
+    title: { color: colors.text, fontSize: fontSize.lg, fontWeight: '900' },
+    progressPill: {
+      minWidth: 56,
+      height: 36,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.lg,
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    progress: { color: colors.warning, fontSize: fontSize.md, fontWeight: '800' },
 
+    progressTrack: {
+      height: 4,
+      marginHorizontal: spacing.md,
+      borderRadius: 2,
+      backgroundColor: colors.tile,
+      overflow: 'hidden',
+    },
+    progressFill: { height: 4, borderRadius: 2, backgroundColor: colors.primary },
+
+    // Palavras
     content: { padding: spacing.md, gap: spacing.sm },
     wordCard: {
       backgroundColor: colors.card,
-      borderRadius: radius.md,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
       padding: spacing.sm,
       gap: spacing.sm,
     },
-    clue: { color: colors.muted, fontSize: fontSize.sm, fontWeight: '600' },
+    clue: { color: colors.muted, fontSize: fontSize.sm, fontWeight: '700' },
     boxes: { flexDirection: 'row', flexWrap: 'wrap', gap: BOX_GAP },
 
     box: {
@@ -330,14 +385,22 @@ const makeStyles = (colors: Palette) =>
     boxSymbol: { fontWeight: '700' },
     boxLetter: { color: colors.text, fontWeight: '800' },
 
+    // Painel
     panel: {
       borderTopWidth: 1,
       borderTopColor: colors.border,
+      borderTopLeftRadius: radius.lg,
+      borderTopRightRadius: radius.lg,
       backgroundColor: colors.card,
       padding: spacing.md,
       gap: spacing.sm,
     },
-    message: { color: colors.muted, fontSize: fontSize.sm, textAlign: 'center' },
+    message: {
+      color: colors.muted,
+      fontSize: fontSize.sm,
+      fontWeight: '600',
+      textAlign: 'center',
+    },
 
     actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     selectedBox: {
@@ -345,7 +408,7 @@ const makeStyles = (colors: Palette) =>
       height: 44,
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: radius.sm,
+      borderRadius: radius.md,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.background,
@@ -356,19 +419,20 @@ const makeStyles = (colors: Palette) =>
       alignItems: 'center',
       justifyContent: 'center',
       height: 44,
-      borderRadius: radius.sm,
+      borderRadius: radius.md,
       borderWidth: 1,
       borderColor: colors.border,
+      backgroundColor: colors.background,
     },
     actionPrimary: { backgroundColor: colors.primary, borderColor: colors.primary },
     actionText: { color: colors.text, fontSize: fontSize.sm, fontWeight: '700' },
-    actionPrimaryText: { color: colors.primaryText, fontWeight: '800' },
+    actionPrimaryText: { color: colors.primaryText, fontWeight: '900' },
 
     keys: { flexDirection: 'row', flexWrap: 'wrap', gap: KEY_GAP },
     key: {
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: radius.sm,
+      borderRadius: radius.md,
       backgroundColor: colors.tile,
     },
     keyTaken: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },

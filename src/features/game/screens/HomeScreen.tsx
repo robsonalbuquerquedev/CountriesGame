@@ -9,7 +9,6 @@ import { Palette, fontSize, radius, spacing } from '../../../theme';
 import { useTheme } from '../../../utils/useTheme';
 import { useThemeStore } from '../../../store/themeStore';
 import { useStatsStore } from '../../../store/statsStore';
-import MenuButton from '../components/MenuButton';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
@@ -50,8 +49,19 @@ export default function HomeScreen({ navigation }: Props) {
         showsVerticalScrollIndicator={false}
         bounces={false}
       >
-        {/* Interruptor do tema: 🌙 escuro / ☀️ claro */}
+        {/* Barra superior: Sobre à esquerda, tema à direita */}
         <View style={styles.topRow}>
+          <Pressable
+            onPress={() => navigation.navigate('About')}
+            style={styles.aboutPill}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Sobre o app e o English Study Hub"
+          >
+            <Text style={styles.aboutIcon}>ⓘ</Text>
+            <Text style={styles.aboutText}>Sobre</Text>
+          </Pressable>
+
           <Pressable
             onPress={() => setMode(isDark ? 'light' : 'dark')}
             style={styles.themeToggle}
@@ -65,21 +75,34 @@ export default function HomeScreen({ navigation }: Props) {
           </Pressable>
         </View>
 
-        {/* Título */}
+        {/* Cabeçalho */}
         <View style={styles.header}>
-          <Text style={[styles.emoji, compact && styles.emojiSmall]}>🌍</Text>
+          <View style={[styles.badge, compact && styles.badgeSmall]}>
+            <Text style={[styles.badgeEmoji, compact && styles.badgeEmojiSmall]}>🌍</Text>
+          </View>
           <Text style={[styles.title, compact && styles.titleSmall]}>Countries Game</Text>
-          <Text style={styles.subtitle}>Memorizando Países em Inglês</Text>
-          {bestScore > 0 && <Text style={styles.best}>Seu recorde: {bestScore} pts</Text>}
+          <Text style={styles.subtitle}>Memorize os países em inglês</Text>
+          {bestScore > 0 && (
+            <View style={styles.bestPill}>
+              <Text style={styles.bestText}>🏆 Recorde: {bestScore} pts</Text>
+            </View>
+          )}
         </View>
 
         {/* Ação principal */}
-        <MenuButton
-          variant="primary"
-          title="Jogar"
-          subtitle="Anagramas, bandeiras ou criptograma"
+        <Pressable
           onPress={() => navigation.navigate('GameSelect')}
-        />
+          style={({ pressed }) => [styles.playCard, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel="Jogar. Anagramas, bandeiras ou criptograma"
+        >
+          <View style={styles.playBody}>
+            <Text style={styles.playKicker}>JOGAR</Text>
+            <Text style={styles.playTitle}>Escolha seu jogo</Text>
+            <Text style={styles.playGames}>🔤 Anagramas · 🏳️ Bandeiras · 🧩 Criptograma</Text>
+          </View>
+          <Text style={styles.playArrow}>→</Text>
+        </Pressable>
 
         {/* Atalhos */}
         <View style={styles.grid}>
@@ -87,18 +110,27 @@ export default function HomeScreen({ navigation }: Props) {
             <Pressable
               key={route}
               onPress={() => navigation.navigate(route)}
-              style={({ pressed }) => [styles.tile, pressed && styles.tilePressed]}
+              style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
               accessibilityRole="button"
               accessibilityLabel={label}
             >
-              <Text style={styles.tileIcon}>{icon}</Text>
+              <View style={styles.tileIconBox}>
+                <Text style={styles.tileIcon}>{icon}</Text>
+              </View>
               <Text style={styles.tileLabel}>{label}</Text>
             </Pressable>
           ))}
         </View>
 
-        <Pressable onPress={() => navigation.navigate('About')} hitSlop={8}>
-          <Text style={styles.about}>Sobre o English Study Hub</Text>
+        {/* Convite discreto para o site (a tela Sobre tem o link) */}
+        <Pressable
+          onPress={() => navigation.navigate('About')}
+          style={({ pressed }) => [styles.siteHint, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel="Estude mais no English Study Hub"
+        >
+          <Text style={styles.siteHintText}>Estude mais no English Study Hub</Text>
+          <Text style={styles.siteHintArrow}>›</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>
@@ -115,8 +147,24 @@ const makeStyles = (colors: Palette) =>
       padding: spacing.lg,
       gap: spacing.lg,
     },
+    pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
 
-    topRow: { flexDirection: 'row', justifyContent: 'flex-end' },
+    // Barra superior
+    topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    aboutPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingHorizontal: spacing.md,
+      height: 36,
+    },
+    aboutIcon: { color: colors.muted, fontSize: fontSize.md, fontWeight: '700' },
+    aboutText: { color: colors.muted, fontSize: fontSize.sm, fontWeight: '700' },
+
     themeToggle: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -140,39 +188,90 @@ const makeStyles = (colors: Palette) =>
     },
     themeIconOn: { opacity: 1, backgroundColor: colors.tile },
 
+    // Cabeçalho
     header: { alignItems: 'center', gap: spacing.xs },
-    emoji: { fontSize: 64 },
-    emojiSmall: { fontSize: 44 },
+    badge: {
+      width: 104,
+      height: 104,
+      borderRadius: 52,
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: spacing.sm,
+    },
+    badgeSmall: { width: 72, height: 72, borderRadius: 36, marginBottom: spacing.xs },
+    badgeEmoji: { fontSize: 56 },
+    badgeEmojiSmall: { fontSize: 38 },
     title: { color: colors.text, fontSize: 32, fontWeight: '900', textAlign: 'center' },
     titleSmall: { fontSize: 26 },
     subtitle: { color: colors.muted, fontSize: fontSize.md, textAlign: 'center' },
-    best: {
-      color: colors.warning,
-      fontSize: fontSize.md,
-      fontWeight: '700',
+    bestPill: {
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.lg,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 5,
       marginTop: spacing.sm,
     },
+    bestText: { color: colors.warning, fontSize: fontSize.sm, fontWeight: '800' },
 
+    // Cartão principal
+    playCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.primary,
+      borderRadius: radius.lg,
+      padding: spacing.lg,
+      gap: spacing.md,
+    },
+    playBody: { flex: 1, gap: 4 },
+    playKicker: {
+      color: colors.primaryText,
+      opacity: 0.7,
+      fontSize: 12,
+      fontWeight: '800',
+      letterSpacing: 1.2,
+    },
+    playTitle: { color: colors.primaryText, fontSize: fontSize.xl, fontWeight: '900' },
+    playGames: { color: colors.primaryText, opacity: 0.85, fontSize: fontSize.sm, lineHeight: 20 },
+    playArrow: { color: colors.primaryText, fontSize: 28, fontWeight: '900' },
+
+    // Atalhos
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
     tile: {
       flexGrow: 1,
       flexBasis: '45%',
+      flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
-      gap: spacing.xs,
-      paddingVertical: spacing.md,
+      gap: spacing.md,
+      padding: spacing.md,
       backgroundColor: colors.card,
-      borderRadius: radius.md,
+      borderRadius: radius.lg,
       borderWidth: 1,
       borderColor: colors.border,
     },
-    tilePressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
-    tileIcon: { fontSize: 26 },
-    tileLabel: { color: colors.text, fontSize: fontSize.md, fontWeight: '700' },
-
-    about: {
-      color: colors.muted,
-      fontSize: fontSize.sm,
-      textAlign: 'center',
+    tileIconBox: {
+      width: 40,
+      height: 40,
+      borderRadius: radius.md,
+      backgroundColor: colors.tile,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
+    tileIcon: { fontSize: 20 },
+    tileLabel: { flexShrink: 1, color: colors.text, fontSize: fontSize.md, fontWeight: '700' },
+
+    // Convite para o site
+    siteHint: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.xs,
+      paddingVertical: spacing.sm,
+    },
+    siteHintText: { color: colors.muted, fontSize: fontSize.sm, fontWeight: '600' },
+    siteHintArrow: { color: colors.muted, fontSize: fontSize.lg },
   });

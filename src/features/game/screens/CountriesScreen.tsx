@@ -4,6 +4,7 @@ import { Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { COUNTRIES } from '../../../data/countries';
+import { flagEmoji } from '../../../data/flags';
 import { Continent, Country } from '../../../types';
 import { Palette, fontSize, radius, spacing } from '../../../theme';
 import { useTheme } from '../../../utils/useTheme';
@@ -59,17 +60,31 @@ export default function CountriesScreen() {
 
   const header = (
     <View style={styles.header}>
-      <TextInput
-        value={query}
-        onChangeText={setQuery}
-        placeholder="Buscar país ou capital"
-        placeholderTextColor={colors.muted}
-        autoCorrect={false}
-        autoCapitalize="none"
-        clearButtonMode="while-editing"
-        style={styles.search}
-      />
+      {/* Busca */}
+      <View style={styles.searchBox}>
+        <Text style={styles.searchIcon}>🔍</Text>
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Buscar país ou capital"
+          placeholderTextColor={colors.muted}
+          autoCorrect={false}
+          autoCapitalize="none"
+          style={styles.search}
+        />
+        {query.length > 0 && (
+          <Pressable
+            onPress={() => setQuery('')}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Limpar busca"
+          >
+            <Text style={styles.clear}>✕</Text>
+          </Pressable>
+        )}
+      </View>
 
+      {/* Continentes */}
       <View style={styles.chips}>
         <Pressable
           onPress={() => setSelected([])}
@@ -78,7 +93,7 @@ export default function CountriesScreen() {
           accessibilityState={{ selected: allSelected }}
         >
           <Text style={[styles.chipText, allSelected && styles.chipTextOn]}>
-            Todos ({COUNTRIES.length})
+            Todos · {COUNTRIES.length}
           </Text>
         </Pressable>
 
@@ -93,7 +108,7 @@ export default function CountriesScreen() {
               accessibilityState={{ selected: on }}
             >
               <Text style={[styles.chipText, on && styles.chipTextOn]}>
-                {continent} ({CONTINENT_COUNT[continent]})
+                {continent} · {CONTINENT_COUNT[continent]}
               </Text>
             </Pressable>
           );
@@ -113,18 +128,23 @@ export default function CountriesScreen() {
         keyExtractor={(country) => country.name}
         keyboardShouldPersistTaps="handled"
         stickySectionHeadersEnabled
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
         ListHeaderComponent={header}
         ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
         renderSectionHeader={({ section }) => (
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>
-              {section.title} · {section.data.length}
-            </Text>
+            <Text style={styles.sectionTitle}>{section.title}</Text>
+            <View style={styles.sectionCount}>
+              <Text style={styles.sectionCountText}>{section.data.length}</Text>
+            </View>
           </View>
         )}
         renderItem={({ item }) => (
           <View style={styles.row}>
+            <View style={styles.flagBox}>
+              <Text style={styles.flag}>{flagEmoji(item) ?? '🏳️'}</Text>
+            </View>
             <View style={styles.rowMain}>
               <Text style={styles.name}>{item.name}</Text>
               <Text style={styles.pt}>{item.namePt}</Text>
@@ -136,7 +156,10 @@ export default function CountriesScreen() {
           </View>
         )}
         ListEmptyComponent={
-          <Text style={styles.empty}>Nenhum país encontrado para essa busca.</Text>
+          <View style={styles.emptyBox}>
+            <Text style={styles.emptyIcon}>🔎</Text>
+            <Text style={styles.empty}>Nenhum país encontrado para essa busca.</Text>
+          </View>
         }
       />
     </SafeAreaView>
@@ -149,51 +172,88 @@ const makeStyles = (colors: Palette) =>
     content: { padding: spacing.lg, paddingTop: spacing.md },
 
     header: { gap: spacing.md, marginBottom: spacing.sm },
-    search: {
+
+    // Busca
+    searchBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
       backgroundColor: colors.card,
-      color: colors.text,
-      borderRadius: radius.md,
+      borderRadius: radius.lg,
       borderWidth: 1,
       borderColor: colors.border,
       paddingHorizontal: spacing.md,
+    },
+    searchIcon: { fontSize: 16 },
+    search: {
+      flex: 1,
+      color: colors.text,
       paddingVertical: 12,
       fontSize: fontSize.md,
     },
+    clear: { color: colors.muted, fontSize: fontSize.md, fontWeight: '800' },
+
+    // Continentes
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
     chip: {
       paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      borderRadius: radius.md,
+      paddingVertical: 8,
+      borderRadius: radius.lg,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.card,
     },
     chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-    chipText: { color: colors.text, fontSize: fontSize.sm, fontWeight: '600' },
-    chipTextOn: { color: colors.primaryText, fontWeight: '800' },
-    total: { color: colors.muted, fontSize: fontSize.sm },
+    chipText: { color: colors.text, fontSize: fontSize.sm, fontWeight: '700' },
+    chipTextOn: { color: colors.primaryText, fontWeight: '900' },
+    total: { color: colors.muted, fontSize: fontSize.sm, fontWeight: '600' },
 
+    // Seções
     sectionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
       backgroundColor: colors.background,
       paddingVertical: spacing.sm,
       marginTop: spacing.sm,
     },
-    sectionTitle: { color: colors.primary, fontSize: fontSize.lg, fontWeight: '800' },
+    sectionTitle: { color: colors.primary, fontSize: fontSize.lg, fontWeight: '900' },
+    sectionCount: {
+      backgroundColor: colors.tile,
+      borderRadius: radius.lg,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 1,
+    },
+    sectionCountText: { color: colors.muted, fontSize: 12, fontWeight: '800' },
 
+    // Linhas
     row: {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: colors.card,
-      borderRadius: radius.md,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
       padding: spacing.md,
       gap: spacing.md,
     },
+    flagBox: {
+      width: 44,
+      height: 44,
+      borderRadius: radius.md,
+      backgroundColor: colors.tile,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    flag: { fontSize: 26 },
     rowMain: { flex: 1, gap: 2 },
     name: { color: colors.text, fontSize: fontSize.md, fontWeight: '800' },
     pt: { color: colors.muted, fontSize: fontSize.sm },
-    rowSide: { alignItems: 'flex-end', flexShrink: 1, maxWidth: '45%' },
+    rowSide: { alignItems: 'flex-end', flexShrink: 1, maxWidth: '38%' },
     capitalLabel: { color: colors.muted, fontSize: 11 },
-    capital: { color: colors.text, fontSize: fontSize.sm, fontWeight: '600', textAlign: 'right' },
+    capital: { color: colors.text, fontSize: fontSize.sm, fontWeight: '700', textAlign: 'right' },
 
-    empty: { color: colors.muted, textAlign: 'center', paddingTop: spacing.xl },
+    emptyBox: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.xl },
+    emptyIcon: { fontSize: 40 },
+    empty: { color: colors.muted, fontSize: fontSize.md, textAlign: 'center' },
   });
